@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Risk Lens — Credit review strategy</title>
+<meta name="description" content="An interactive synthetic credit-risk decision brief. Compare three review strategies at a fixed capacity.">
+<link rel="stylesheet" href="style.css"><script src="metrics.js" defer></script><script src="view.js" defer></script></head>
+<body><main>
+<header class="top"><span class="brand">RL <span>Risk Lens</span></span><a href="https://github.com/rpate2000/risk-lens-credit-analytics">View Python &amp; SQL</a></header>
+<section class="intro"><div><p class="eyebrow">FIELD NOTES / 03 · CREDIT OPERATIONS</p><h1>What should we<br>review first?</h1><p class="lede">A servicing team can only review a fraction of its accounts. Compare three ways to assign those same slots, then stress-test the trade-off.</p></div><aside><strong>90 days</strong><span>Early-warning horizon</span><small>32,400 synthetic snapshots<br>4,500 out-of-time observations</small></aside></section>
+<div class="strip">SIMULATED PORTFOLIO · AUG–DEC 2025 HOLDOUT · NO REAL BORROWER DATA</div>
+<section class="panel" aria-label="Review controls"><div class="controls">
+<label>Product<select id="product"><option>All products</option><option>Personal loan</option><option>Credit card</option><option>Consumer finance</option></select></label>
+<label>Stress scenario<select id="case"><option>Base</option><option>Moderate</option><option>Severe</option></select></label>
+<label>Monthly review capacity<select id="capacity"><option>4%</option><option selected>8%</option><option>12%</option><option>16%</option><option>20%</option></select></label>
+</div><div class="kpis" aria-live="polite"><div><span>Holdout accounts</span><strong id="accounts"></strong></div><div><span>Observed event rate</span><strong id="rate"></strong></div><div><span>Review slots</span><strong id="slots"></strong></div><div><span>Modeled exposure</span><strong id="loss"></strong></div></div></section>
+<section class="panel"><div class="section-title"><div><p class="eyebrow">01 / DECISION FRONTIER</p><h2>What extra reviews buy</h2></div><p>Share of observed 90-day events flagged at each capacity. Dashed line marks your selection.</p></div>
+<div id="plot" role="img" aria-label="Line chart comparing review capacity to event recall"></div><div id="legend"></div></section>
+<section class="panel"><div class="section-title"><div><p class="eyebrow">02 / SAME REVIEW BUDGET</p><h2>Compare the three queues</h2></div><p>Higher detection and higher modeled exposure coverage are different objectives.</p></div>
+<div id="policies" aria-live="polite" class="policy-grid"></div><p class="note" id="interpretation"></p></section>
+<section class="panel footnote"><p class="eyebrow">03 / READ THE EVIDENCE</p><h2>From data to decision</h2>
+<p>As-of features are built in SQL. Python evaluates a logistic benchmark and calibrated boosted trees on a later, untouched period. The full Streamlit dashboard adds product-level vintage, drift, reliability and precision–recall views, plus exportable review queues.</p>
+<p><strong>Limit:</strong> This is a portfolio simulation, not a lending tool. Stress changes model assumptions, not observed outcomes. Modeled loss flagged is not money saved.</p>
+<div class="actions"><a href="https://github.com/rpate2000/risk-lens-credit-analytics/blob/main/risk_memo.md">Read the risk memo</a><a href="https://github.com/rpate2000/risk-lens-credit-analytics#run-locally">Run the full dashboard</a></div></section>
+<footer>RISK LENS · PORTFOLIO RESEARCH / RYDHAM PATEL</footer>
+</main></body></html>

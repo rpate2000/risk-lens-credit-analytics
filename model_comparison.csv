@@ -1,0 +1,6 @@
+Method,ROC AUC,Average precision,Brier loss
+Portfolio base rate,0.5000000,0.1144444,0.1032087
+Days past due,0.7456498,0.2988878,
+Logistic benchmark,0.8466312,0.4641191,0.0919386
+Boosted trees (raw),0.8395788,0.4345350,0.0882523
+Boosted trees (calibrated),0.8395788,0.4345350,0.0917526
