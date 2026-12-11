@@ -33,3 +33,35 @@
 .quick{align-self:center;margin-left:auto;padding:5px 9px;font-size:.83rem;font-weight:750;color:var(--forest);letter-spacing:-.01em}
 @media(min-width:721px){.hero{padding-top:29px;padding-bottom:23px}}
 @media(max-width:720px){.quick{margin:0;width:100%;padding-left:0}}
+
+/* A waterfall explains the change; the month chart shows where it occurred.
+   Chart labels are HTML text so small-screen users retain the same font size. */
+.waterfall{--col-gap:0px;margin:0 auto;max-width:810px}
+.wf-grid{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));height:170px;margin-top:34px;border-bottom:1px solid var(--line)}
+.wf-line{position:absolute;inset-inline:0;bottom:var(--level);border-top:1px solid var(--line)}
+.wf-col{position:relative;--bar:#5a6d94;--tint:#edf0f6}
+.wf-col.loss{--bar:#a35b27;--tint:#fff2e6}.wf-col.gain{--bar:#177267;--tint:#e3f4ef}.wf-col.custom{--bar:#304a9e;--tint:#e5ebff}
+.wf-bar{position:absolute;inset-inline:25%;bottom:var(--floor);height:max(2px,calc(var(--top) - var(--floor)));background:var(--bar);border-radius:4px 4px 1px 1px;box-shadow:inset 0 0 0 1px #0001}
+.wf-val{position:absolute;left:50%;bottom:calc(var(--top) + 4px);transform:translateX(-50%);line-height:1.5;font-size:.89rem;padding:0 6px;border-radius:6px;background:var(--tint);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.wf-link{position:absolute;left:75%;width:50%;bottom:var(--after);border-top:1px dashed #8391ac;z-index:1}
+.wf-labels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;text-align:center;margin:.6rem 0}
+.wf-labels strong,.wf-labels small{display:block}.wf-labels strong{font-size:.82rem}.wf-labels small{color:var(--muted);font-size:.69rem;line-height:1.35}
+.chart-note{font-size:.88rem;color:var(--ink);background:var(--soft);padding:9px 12px;border-radius:6px}
+.compare-chart{display:grid;gap:1px;max-width:810px;margin:.65rem auto 0}
+.compare-row{display:grid;grid-template-columns:85px minmax(0,1fr) 80px;align-items:center;gap:14px;padding:8px 0;border-bottom:1px solid var(--line);font-size:.85rem}
+.compare-head{font-size:.72rem;color:var(--muted);font-weight:720}
+.compare-scale{display:flex;justify-content:space-between}
+.compare-track{position:relative;height:21px;isolation:isolate;margin-inline:6px}
+.compare-track::before{content:"";display:block;position:absolute;inset-inline:0;top:10px;border-top:1px solid #d9e0ef}
+.compare-track .connector{position:absolute;left:var(--left);width:calc(var(--right) - var(--left));height:3px;top:9px;background:#8697c8}
+.compare-dot{display:inline-block;border-radius:50%;width:10px;height:10px;flex:none}
+.dot-old{border:2px solid #64718a;background:#fff}.dot-new{background:#304a9e;border:1px solid #304a9e}
+.compare-track .compare-dot{position:absolute;top:50%;transform:translate(-50%,-50%)}
+.compare-track .dot-old{left:var(--o);width:13px;height:13px}.compare-track .dot-new{left:var(--n);width:9px;height:9px}
+.compare-values{font-variant-numeric:tabular-nums}.compare-values b{color:var(--muted);font-weight:400}
+.monthly-key{display:flex;gap:8px 16px;flex-wrap:wrap;max-width:810px;margin:9px auto;font-size:.78rem;color:var(--muted)}
+.monthly-key span{display:inline-flex;gap:5px;align-items:center}
+.policy-dot{cursor:pointer;outline:none}.policy-dot:focus .dot-target,.policy-dot:hover .dot-target{stroke:#a45d27;stroke-width:2}
+.choose-split{border:1px solid var(--line);background:var(--paper);padding:3px 7px;border-radius:5px;color:var(--forest);font-weight:720}
+.choose-split[aria-pressed=true]{background:var(--forest);color:#fff}
+@media(max-width:480px){.wf-grid{height:130px}.wf-val{font-size:.77rem}.wf-labels strong{font-size:.76rem}.wf-labels small{font-size:.66rem}.compare-row{grid-template-columns:64px minmax(0,1fr) 62px;gap:6px;font-size:.74rem}.compare-head{font-size:.67rem}}

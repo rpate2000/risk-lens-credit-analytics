@@ -14,7 +14,7 @@
   const views=['strategy','diagnostics','method'];
   const get = id => $(id).value;
   let csvBlob=null;
-  function drawAxes({width=720,height=325,xLabel,yLabel,maxX,maxY,inside,aria}){
+  function drawAxes({width=720,height=325,xLabel,yLabel,maxX,maxY,inside,aria,interactive=false}){
     const l=62,r=26,t=35,b=62, x=n=>l+n/maxX*(width-l-r), y=n=>height-b-n/maxY*(height-t-b);
     let axes='';
     for(let i=0;i<=4;i++){
@@ -24,9 +24,50 @@
       axes+='<text x="'+xp+'" y="'+(height-b+23)+'" text-anchor="middle">'+Math.round(i*maxX*25)+'%</text>';
     }
     const title='<text x="'+l+'" y="16">'+escape(yLabel)+'</text><text x="'+((l+width-r)/2)+'" y="'+(height-13)+'" text-anchor="middle">'+escape(xLabel)+'</text>';
-    return '<svg role="img" aria-label="'+escape(aria)+'" viewBox="0 0 '+width+' '+height+'" style="font:14px system-ui;fill:#465674">'+axes+title+inside(x,y)+'</svg>';
+    return '<svg role="'+(interactive?'group':'img')+'" aria-label="'+escape(aria)+'" viewBox="0 0 '+width+' '+height+'" style="font:14px system-ui;fill:#465674">'+axes+title+inside(x,y)+'</svg>';
   }
   const bound=x=>Math.min(1,Math.max(.2,Math.ceil(x/.2)*.2));
+  function waterfall(p){
+    const oldOnly=p.overlap[2], newOnly=p.overlap[1], common=p.overlap[0];
+    const top=Math.max(10,Math.ceil(Math.max(p.baseline,p.found)/25)*25);
+    const step=100/top;
+    const columns=[
+      {n:'Baseline',hint:'Days past due',from:0,to:p.baseline,value:fmt(p.baseline),tone:'baseline'},
+      {n:'Missed',hint:'Only baseline found',from:common,to:p.baseline,value:oldOnly?'−'+fmt(oldOnly):'0',tone:'loss'},
+      {n:'New',hint:'Only your policy found',from:common,to:p.found,value:newOnly?'+'+fmt(newOnly):'0',tone:'gain'},
+      {n:'Your policy',hint:'Total cases found',from:0,to:p.found,value:fmt(p.found),tone:'custom'}
+    ];
+    const ticks=[0,.25,.5,.75].map(x=>'<div class="wf-line" style="--level:'+(100*x)+'%"></div>').join('');
+    $('waterfall').innerHTML='<div class="wf-grid" aria-hidden="true">'+ticks+columns.map((c,i)=>{
+      const levelAfter=i===1?common:c.to;
+      return '<div class="wf-col '+c.tone+'" style="--floor:'+(c.from*step)+'%;--top:'+(c.to*step)+'%;--after:'+(levelAfter*step)+'%">'+
+        '<i class="wf-bar"></i><strong class="wf-val">'+c.value+'</strong>'+
+        (i<3?'<i class="wf-link"></i>':'')+'</div>';
+    }).join('')+'</div><div class="wf-labels">'+columns.map(c=>
+      '<div><strong>'+c.n+'</strong><small>'+c.hint+'</small></div>').join('')+'</div>';
+    $('bridgeText').textContent='The baseline found '+fmt(p.baseline)+'. Your policy missed '+fmt(oldOnly)+
+      ' of those but found '+fmt(newOnly)+' other cases, for a total of '+fmt(p.found)+'.';
+  }
+  function monthlyComparison(s,p){
+    const max=Math.max(10,Math.ceil(Math.max(...p.months.flatMap(m=>[m[2],m[3]]))/10)*10);
+    const winner=p.months.reduce((best,row,index)=>row[3]-row[2]>best.delta?{index,delta:row[3]-row[2]}:best,{index:-1,delta:0});
+    const scale=n=>100*n/max;
+    $('monthlyChart').innerHTML='<div class="compare-row compare-head" aria-hidden="true"><span>Review month</span><span class="compare-scale"><span>0</span><span>'+fmt(max)+'</span></span><span>Cases found</span></div>'+
+        p.months.map((row,i)=>{
+          const old=row[2], latest=row[3], left=scale(Math.min(old,latest)), right=scale(Math.max(old,latest));
+          const label=s.monthly[i].name;
+          return '<div class="compare-row" role="group" aria-label="'+label+': baseline found '+old+', your policy found '+latest+'">'+
+            '<span>'+label+'</span><div class="compare-track" aria-hidden="true" style="--o:'+scale(old)+'%;--n:'+scale(latest)+'%;--left:'+left+'%;--right:'+right+'%">'+
+            '<i class="connector"></i><i class="compare-dot dot-old"></i><i class="compare-dot dot-new"></i></div>'+
+            '<strong class="compare-values" aria-hidden="true">'+old+' <b>→</b> '+latest+'</strong></div>';
+        }).join('');
+    $('monthlyNote').textContent=winner.index<0?'The selected policy did not find more cases than the baseline in any month.':
+      'Largest gain: '+s.monthly[winner.index].name+', with '+winner.delta+' more cases found.';
+  }
+  function selectSplit(mix,focusKind){
+    $('mix').value=String(mix);strategy();
+    if(focusKind)document.querySelector('[data-split="'+mix+'"][data-source="'+focusKind+'"]')?.focus({preventScroll:true});
+  }
   function strategy(){
     if(!window.RISK_LAB)return;
     const product=get('product'), level=get('stress'), k=+get('capacity'), mix=+get('mix');
@@ -51,15 +92,18 @@
       (delta===0?'.':' ('+fmt(Math.abs(delta))+(delta>0?' more':' fewer')+').');
     $('context').textContent=fmt(group.accounts)+' accounts in the test period. '+(level==='Base'?
       'Modeled loss uses base assumptions.':level+' stress changes the assumptions, not the observed outcomes.');
-    $('frontier').innerHTML=drawAxes({xLabel:'Share of modeled loss exposure covered',yLabel:'Share of later cases found',
+    waterfall(p);monthlyComparison(s,p);
+    $('frontier').innerHTML=drawAxes({width:innerWidth<560?384:720,interactive:true,xLabel:'Share of modeled loss exposure covered',yLabel:'Share of later cases found',
       maxX:bound(Math.max(p.baselineLoss,...cases.map(o=>o.loss))/s.loss),
       maxY:bound(Math.max(p.baseline,...cases.map(o=>o.found))/p.events),
-      aria:'Selected '+mix+' percent probability split found '+pct(p.found/p.events)+' of later cases and covered '+pct(p.loss/s.loss)+' of modeled loss. Exact values are below.',
+      aria:'Selected '+mix+' percent probability split found '+pct(p.found/p.events)+' of later cases and covered '+pct(p.loss/s.loss)+' of modeled loss. Select a policy point to change the mix; exact values are below.',
       inside(x,y){
         const open=cases.filter(o=>o.efficient).sort((a,b)=>a.loss-b.loss), line='<polyline fill="none" stroke="#8fa6da" stroke-width="2" points="'+open.map(o=>x(o.loss/s.loss)+','+y(o.found/p.events)).join(' ')+'"/>';
         const dots=cases.filter(o=>o.mix!==mix).concat(p).map(o=>{
           const active=o.mix===mix;
-          return '<circle cx="'+x(o.loss/s.loss)+'" cy="'+y(o.found/p.events)+'" r="'+(active?8:5)+'" fill="'+(active?C.current:C.other)+'" stroke="#fff" stroke-width="1.5"><title>'+o.mix+'% probability: '+pct(o.found/p.events)+' cases; '+pct(o.loss/s.loss)+' exposure</title></circle>';
+          const label=o.mix+'% probability: '+pct(o.found/p.events)+' cases found; '+pct(o.loss/s.loss)+' exposure covered';
+          return '<g tabindex="0" role="button" data-split="'+o.mix+'" data-source="chart" aria-pressed="'+active+'" aria-label="'+label+'" class="policy-dot" transform="translate('+x(o.loss/s.loss)+' '+y(o.found/p.events)+')">'+
+            '<title>'+label+'</title><circle r="11" fill="transparent" class="dot-target"/><circle r="'+(active?8:5)+'" fill="'+(active?C.current:C.other)+'" stroke="#fff" stroke-width="1.5"/></g>';
         }).join('');
         const bx=x(p.baselineLoss/s.loss),by=y(p.baseline/p.events);
         return line+dots+'<path d="M '+bx+' '+(by-7)+' l 7 7 -7 7 -7 -7 z" fill="'+C.baseline+'"><title>Days-past-due baseline</title></path>';
@@ -68,7 +112,7 @@
       'Among the tested splits, none improves both measures (or improves one while tying the other). This is a comparison on past synthetic outcomes, not a recommended setting.':
       'At least one tested split does at least as well on both measures and improves one. Compare the exact values before choosing.';
     $('splitTable').innerHTML=table(['Slots for probability','Cases found','Modeled exposure covered','Trade-off'],
-      cases.map(o=>[o.mix+'%',pct(o.found/p.events),pct(o.loss/s.loss),o.efficient?'On trade-off boundary':'Outperformed on one or both measures']),
+      cases.map(o=>['<button type="button" class="choose-split" data-split="'+o.mix+'" data-source="table" aria-pressed="'+(o.mix===mix)+'">'+o.mix+'%</button>',pct(o.found/p.events),pct(o.loss/s.loss),o.efficient?'On trade-off boundary':'Outperformed on one or both measures']),
       'Same product, stress assumption, and monthly budget for every split.',i=>cases[i].mix===mix?' class="active"':'');
     $('overlap').innerHTML=['Both policies','Only your policy','Only baseline','Neither policy'].map((l,i)=>
       '<article><strong>'+fmt(p.overlap[i])+'</strong>'+l+'</article>').join('');
@@ -120,6 +164,20 @@
   $('mix').addEventListener('input',strategy);
   for(const b of document.querySelectorAll('[data-mix]'))b.addEventListener('click',()=>{$('mix').value=b.dataset.mix;strategy();});
   $('diag-product').addEventListener('change',diagnostics);
+  $('strategy').addEventListener('click',e=>{
+    const p=e.target.closest('[data-split]');
+    if(p)selectSplit(Number(p.dataset.split),p.dataset.source);
+  });
+  $('frontier').addEventListener('keydown',e=>{
+    const p=e.target.closest('[data-split]');
+    if(p && (e.key==='Enter'||e.key===' ')){
+      e.preventDefault();selectSplit(Number(p.dataset.split),'chart');
+    }
+  });
+  let compact=innerWidth<560;
+  window.addEventListener('resize',()=>{
+    if(compact!==(innerWidth<560)){compact=!compact;strategy();}
+  });
   $('depth').addEventListener('click',()=>{
     const isOpen=$('scene').classList.toggle('expanded');
     $('depth').setAttribute('aria-pressed',String(isOpen));

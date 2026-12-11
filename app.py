@@ -118,6 +118,34 @@ def strategy(base,work,capacity,product,stress):
     old_only=int((event & baseline & ~hybrid).sum())
     selected_count=int((event & hybrid).sum())
     st.info(f'At the same {hybrid.sum():,} slots, your policy flagged {selected_count:,} of {event.sum():,} later cases versus {(event & baseline).sum():,} for days past due. It found {new_only:,} cases the baseline missed, and missed {old_only:,} that the baseline found.')
+    base_count=int((event & baseline).sum())
+    st.markdown('**How your policy gets to its total**')
+    waterfall=go.Figure(go.Waterfall(
+        x=['Days past due','Baseline-only cases missed','New cases found','Your policy'],
+        measure=['absolute','relative','relative','total'],y=[base_count,-old_only,new_only,0],
+        text=[str(base_count),f'−{old_only}' if old_only else '0',f'+{new_only}' if new_only else '0',str(selected_count)],
+        textposition='outside', connector=dict(line=dict(color='#8796b5',dash='dash')),
+        decreasing=dict(marker=dict(color='#a35b27')), increasing=dict(marker=dict(color='#177267')),
+        totals=dict(marker=dict(color='#304a9e')),
+        hovertemplate='%{x}: %{text}<extra></extra>'))
+    waterfall.update_yaxes(title='Later delinquency cases',range=[0,max(base_count,selected_count)*1.18+2])
+    chart(waterfall,'hybrid-waterfall',322)
+    st.markdown('**Baseline vs. your policy, by month**')
+    evidence=pd.DataFrame({'Month':work.snapshot_date,
+        'Days past due':(event & baseline).astype(int),'Your policy':(event & hybrid).astype(int)})
+    monthly=evidence.groupby('Month').sum().sort_index(ascending=False)
+    month_labels=monthly.index.strftime('%b %Y')
+    f=go.Figure()
+    for month, row in zip(month_labels, monthly.itertuples(index=False,name=None)):
+        f.add_scatter(x=list(row),y=[month,month],mode='lines',line=dict(color='#bcc8da',width=3),
+                      showlegend=False,hoverinfo='skip')
+    for name,color,symbol in [('Days past due','#66758c','circle-open'),('Your policy','#304a9e','circle')]:
+        f.add_scatter(x=monthly[name],y=month_labels,mode='markers',name=name,
+            marker=dict(color=color,symbol=symbol,size=11, line=dict(width=2)),
+            hovertemplate='%{y}: %{x} cases<extra>%{fullData.name}</extra>')
+    f.update_xaxes(rangemode='tozero',title='Later cases flagged')
+    f.update_yaxes(type='category')
+    chart(f,'hybrid-monthly',292)
     dots=[]
     for share in SPLITS:
         selected=hybrid_queue(work,capacity,share)

@@ -24,7 +24,7 @@ The simpler logistic benchmark reached **0.464 average precision**, ahead of **0
 
 ## Interactive Strategy Lab
 
-Start with **Find more cases**, **Balance both**, or **Cover larger losses**. Change the monthly capacity, scenario or product, then compare the selected policy at an identical budget against days past due. The chart shows the full trade-off surface for the 11 tested splits. Drill into cases found by only one policy, five monthly comparisons, or a downloadable evidence CSV. **Model evidence** adds calibration, cohort heatmaps, drift and model benchmarks; **How it works** explains the terms and limitations in plain English.
+Start with **Find more cases**, **Balance both**, or **Cover larger losses**. Change the monthly capacity, scenario or product, then compare the selected policy at an identical budget against days past due. A waterfall shows how the new policy gains and loses cases. A connected-dot chart compares both policies month by month, and the selectable trade-off chart lets you try any of the 11 tested mixes. Exact values and the downloadable evidence CSV remain available. **Model evidence** adds calibration, cohort heatmaps, drift and model benchmarks; **How it works** explains the terms and limitations in plain English.
 
 The blend reserves a rounded share of each month’s slots for the highest probabilities, then ranks remaining accounts by modeled loss. It never selects an account twice. The frontier uses the same historical holdout for every policy: use it to explore, not to claim a proven optimal split.
 

@@ -2,8 +2,8 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Risk Lens — Credit Review Strategy Lab</title>
 <meta name="description" content="Build a credit review policy, compare the trade-offs, and see the evidence behind the model. Synthetic portfolio research.">
-<meta name="theme-color" content="#f0f3ed"><link rel="stylesheet" href="style.css?v=2">
-<script src="lab-data.js?v=2" defer></script><script src="view.js?v=2" defer></script></head>
+<meta name="theme-color" content="#f0f3ed"><link rel="stylesheet" href="style.css?v=3">
+<script src="lab-data.js?v=2" defer></script><script src="view.js?v=3" defer></script></head>
 <body><main>
 <header class="top"><a href="./" class="brand" aria-label="Risk Lens home"><span class="monogram">RL</span> Risk Lens</a><a href="https://github.com/rpate2000/risk-lens-credit-analytics">View project on GitHub</a></header>
 <section class="hero"><div><p class="eyebrow">CASE STUDY 03 / CREDIT OPERATIONS</p><h1>Which accounts<br> should we review first?</h1><p class="lede">A servicing team has limited time. Decide how many accounts it can review, then test whether to prioritize the people most likely to fall behind or the balances at greatest risk.</p></div><aside aria-label="Review stack showing current scenario"><div class="stack-head"><p class="eyebrow">LIVE REVIEW STACK</p><button type="button" id="depth" aria-pressed="false" title="Separate the layers in 3D">Explore depth</button></div>
@@ -38,7 +38,12 @@
 <article><span>Modeled exposure covered</span><strong id="coverage">–</strong><p id="coverageText">Not money saved</p></article>
 </section>
 
-<section class="panel" aria-labelledby="trade-title"><div class="section-head"><div><p class="eyebrow">STEP 3 / EXPLORE THE TRADE-OFF</p><h2 id="trade-title">Compare every split</h2></div><p>Each dot uses the same slots. Up finds more future cases; right covers more modeled loss.</p></div>
+<section class="panel" aria-labelledby="bridge-title">
+<div class="section-head"><div><p class="eyebrow">STEP 3 / EXPLAIN THE CHANGE</p><h2 id="bridge-title">How your policy gets to its total</h2></div><p>Start with the baseline. Subtract cases your policy missed, then add cases it found that the baseline did not.</p></div>
+<div id="waterfall" class="waterfall"></div>
+<p class="chart-note" id="bridgeText"></p>
+</section>
+<section class="panel" aria-labelledby="trade-title"><div class="section-head"><div><p class="eyebrow">STEP 4 / EXPLORE THE TRADE-OFF</p><h2 id="trade-title">Compare every split</h2></div><p>Select a dot to try that mix. Up finds more future cases; right covers more modeled loss. Every mix uses the same number of reviews.</p></div>
 <div class="chartbox" id="frontier"></div>
 <div class="chartlegend"><span><i class="s current"></i>Your split</span><span><i class="s feasible"></i>Other splits</span><span><i class="s baseline"></i>Days-past-due baseline</span></div>
 <p class="hint" id="tradeText"></p>
@@ -47,7 +52,11 @@
 <div class="section-head"><div><p class="eyebrow">WHERE THE DIFFERENCE COMES FROM</p><h2 id="overlap-title">Who each policy actually found</h2></div><p>Only accounts that later became seriously delinquent are counted here.</p></div>
 <div id="overlap" class="overlap"></div>
 <div class="evidence-top"><h3>Month-by-month evidence</h3><a href="#" id="csv" download="risk-lens-policy-evidence.csv" class="secondary">Download evidence CSV</a></div>
-<div class="table-wrap" id="monthly"></div>
+<p class="hint">The line for each month connects the baseline with your policy. Both had the same monthly review budget.</p>
+<div id="monthlyChart" class="compare-chart"></div>
+<div class="monthly-key"><span><i class="compare-dot dot-old"></i>Days-past-due baseline</span><span><i class="compare-dot dot-new"></i>Your policy</span></div>
+<p id="monthlyNote" class="chart-note"></p>
+<details><summary>See monthly counts and modeled exposure</summary><div class="table-wrap" id="monthly"></div></details>
 </section>
 </div>
 
