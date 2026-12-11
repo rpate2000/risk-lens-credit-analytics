@@ -12,6 +12,8 @@ from risk import (run, scenario, queue, policy_card, paired_interval, reliabilit
                   drift_index, POLICIES, SCENARIOS, PRODUCTS, CAPACITY)
 
 st.set_page_config(page_title='Risk Lens | Credit Early Warning',page_icon='📉',layout='wide')
+from lab import hybrid_queue, SPLITS
+
 INK='#172922'; TEAL='#19776c'; GOLD='#a86718'; MUTED='#506b60'
 SERIES=[GOLD,TEAL,'#3c5792']
 
@@ -106,12 +108,39 @@ def strategy(base,work,capacity,product,stress):
     fig.add_vline(x=capacity,line_dash='dash',line_color='#74897e')
     fig.update_yaxes(tickformat='.0%',rangemode='tozero')
     chart(fig,'frontier')
+    st.subheader('Build a blended queue')
+    st.caption('Reserve a share of monthly review slots for highest probability, then fill the rest by modeled loss without duplicates.')
+    mix=st.select_slider('Slots reserved for highest probability first (%)', options=list(SPLITS),value=50)
+    hybrid=hybrid_queue(work,capacity,mix)
+    baseline=queue(work,capacity,'Days past due')
+    event=work.event_90d.astype(bool)
+    new_only=int((event & hybrid & ~baseline).sum())
+    old_only=int((event & baseline & ~hybrid).sum())
+    selected_count=int((event & hybrid).sum())
+    st.info(f'At the same {hybrid.sum():,} slots, your policy flagged {selected_count:,} of {event.sum():,} later cases versus {(event & baseline).sum():,} for days past due. It found {new_only:,} cases the baseline missed, and missed {old_only:,} that the baseline found.')
+    dots=[]
+    for share in SPLITS:
+        selected=hybrid_queue(work,capacity,share)
+        dots.append({'Probability slots':share,'Cases found':float((event & selected).sum()/event.sum()),
+                     'Exposure covered':float(work.loc[selected,'estimated_loss'].sum()/work.estimated_loss.sum())})
+    comparison=pd.DataFrame(dots)
+    fig=px.scatter(comparison,x='Exposure covered',y='Cases found',hover_data=['Probability slots'],
+                   color=comparison['Probability slots'].eq(mix).map({True:'Your split',False:'Other splits'}),
+                   color_discrete_map={'Your split':TEAL,'Other splits':MUTED})
+    fig.add_scatter(x=[work.loc[baseline,'estimated_loss'].sum()/work.estimated_loss.sum()],
+                    y=[(event & baseline).sum()/event.sum()],mode='markers',name='Days past due',
+                    marker=dict(color=GOLD,symbol='diamond',size=10))
+    fig.update_xaxes(tickformat='.0%')
+    fig.update_yaxes(tickformat='.0%')
+    chart(fig,'hybrid-frontier')
+    st.caption('Each point uses the same monthly budget. The frontier is descriptive, not a proven optimal policy.')
     st.subheader('Review shortlist')
-    mode=st.radio('Ranking rule',POLICIES,index=2,horizontal=True)
-    q=work.loc[queue(work,capacity,mode),['account_id','snapshot_date','product','current_dpd',
+    mode=st.radio('Ranking rule',['Your blended policy',*POLICIES],horizontal=True)
+    chosen=hybrid if mode=='Your blended policy' else queue(work,capacity,mode)
+    q=work.loc[chosen,['account_id','snapshot_date','product','current_dpd',
                                         'scenario_pd','balance','estimated_loss']].copy()
     q=q.sort_values(['snapshot_date',{'Days past due':'current_dpd','Probability':'scenario_pd',
-                                      'Loss exposure':'estimated_loss'}[mode]],ascending=False)
+                                      'Loss exposure':'estimated_loss','Your blended policy':'estimated_loss'}[mode]],ascending=False)
     q.columns=['Synthetic account','Snapshot','Product','Days past due','90-day probability','Balance (₹)','Modeled loss (₹)']
     st.dataframe(q,hide_index=True,use_container_width=True,height=276,column_config={
         'Snapshot':st.column_config.DateColumn(format='MMM YYYY'),

@@ -22,6 +22,12 @@ The exposure-ranked queue identified **₹6.22 crore of modeled loss exposure**,
 
 The simpler logistic benchmark reached **0.464 average precision**, ahead of **0.435** for boosted trees. Post-hoc calibration also failed to improve the boosted model's holdout Brier loss. Those are reasons to validate both candidates on a fresh period, not to declare the more complex model the winner.
 
+## Interactive Strategy Lab
+
+Start with **Find more cases**, **Balance both**, or **Cover larger losses**. Change the monthly capacity, scenario or product, then compare the selected policy at an identical budget against days past due. The chart shows the full trade-off surface for the 11 tested splits. Drill into cases found by only one policy, five monthly comparisons, or a downloadable evidence CSV. **Model evidence** adds calibration, cohort heatmaps, drift and model benchmarks; **How it works** explains the terms and limitations in plain English.
+
+The blend reserves a rounded share of each month’s slots for the highest probabilities, then ranks remaining accounts by modeled loss. It never selects an account twice. The frontier uses the same historical holdout for every policy: use it to explore, not to claim a proven optimal split.
+
 ## Explore the analysis
 
 | View | What to look for |
@@ -31,7 +37,7 @@ The simpler logistic benchmark reached **0.464 average precision**, ahead of **0
 | **Model validation** | Compare logistic regression, boosted trees, raw and calibrated probabilities, and the days-past-due ranking. Read precision–recall, reliability and feature-reliance views. |
 | **Methodology** | Inspect point-in-time cutoffs, train–calibrate–test dates, the synthetic event definition and limitations. |
 
-The public brief uses precomputed **Python-generated** results for five review budgets and three stress settings. The full app runs the pipeline, permits every integer capacity from 2% to 20%, and exposes the other analytical dashboard views.
+The live Strategy Lab uses precomputed **Python-generated** results for five review budgets, 11 slot splits, four product scopes, and three stress settings. The full app runs the pipeline, permits every integer capacity from 2% to 20%, and can export the synthetic account-level shortlist.
 
 ## Run locally
 
@@ -50,11 +56,12 @@ Generate the decision brief and reports, then serve the public brief locally:
 
 ```bash
 python export.py
+python lab.py
 python -m http.server 8080
 # Open http://localhost:8080
 ```
 
-Run the checks: `python -m unittest -v test_risk`.
+Run the checks: `python -m unittest -v test_risk test_lab`.
 
 ## Technical design and limitations
 
@@ -63,4 +70,4 @@ Run the checks: `python -m unittest -v test_risk`.
 3. **Review policy.** Each strategy selects the same integer number of reviews in each product-filtered monthly population; ties are deterministic. Probability ranks by calibrated boosted-tree risk. Modeled loss ranks by probability × current balance × assumed loss-given-event. The moderate/severe scenarios raise odds and loss severity; the historical labels do not change. The paired interval resamples holdout accounts within month with queues fixed; it is not a causal interval or deployment uncertainty.
 4. **Limitations.** This is a simulated cross-section, not an actual borrower panel. Account balance is an exposure proxy and loss severity is assumed. The generator embeds known risk relationships and drift. A real pilot requires representative data, a fresh validation period, process and fairness reviews, and collection of actual intervention outcomes.
 
-**Data, analysis, delivery:** [SQL features](asof_features.sql) · [Python pipeline](risk.py) · [Streamlit dashboard](app.py) · [model comparison](model_comparison.csv) · [test contracts](test_risk.py)
+**Data, analysis, delivery:** [SQL features](asof_features.sql) · [Python pipeline](risk.py) · [Hybrid policy engine](lab.py) · [Streamlit dashboard](app.py) · [model comparison](model_comparison.csv) · [test contracts](test_risk.py)

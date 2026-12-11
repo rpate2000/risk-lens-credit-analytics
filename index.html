@@ -1,24 +1,77 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Risk Lens — Credit review strategy</title>
-<meta name="description" content="An interactive synthetic credit-risk decision brief. Compare three review strategies at a fixed capacity.">
-<link rel="stylesheet" href="style.css"><script src="metrics.js" defer></script><script src="view.js" defer></script></head>
+<title>Risk Lens — Credit Review Strategy Lab</title>
+<meta name="description" content="Build a credit review policy, compare the trade-offs, and see the evidence behind the model. Synthetic portfolio research.">
+<meta name="theme-color" content="#f0f3ed"><link rel="stylesheet" href="style.css?v=2">
+<script src="lab-data.js?v=2" defer></script><script src="view.js?v=2" defer></script></head>
 <body><main>
-<header class="top"><span class="brand">RL <span>Risk Lens</span></span><a href="https://github.com/rpate2000/risk-lens-credit-analytics">View Python &amp; SQL</a></header>
-<section class="intro"><div><p class="eyebrow">FIELD NOTES / 03 · CREDIT OPERATIONS</p><h1>What should we<br>review first?</h1><p class="lede">A servicing team can only review a fraction of its accounts. Compare three ways to assign those same slots, then stress-test the trade-off.</p></div><aside><strong>90 days</strong><span>Early-warning horizon</span><small>32,400 synthetic snapshots<br>4,500 out-of-time observations</small></aside></section>
-<div class="strip">SIMULATED PORTFOLIO · AUG–DEC 2025 HOLDOUT · NO REAL BORROWER DATA</div>
-<section class="panel" aria-label="Review controls"><div class="controls">
-<label>Product<select id="product"><option>All products</option><option>Personal loan</option><option>Credit card</option><option>Consumer finance</option></select></label>
-<label>Stress scenario<select id="case"><option>Base</option><option>Moderate</option><option>Severe</option></select></label>
-<label>Monthly review capacity<select id="capacity"><option>4%</option><option selected>8%</option><option>12%</option><option>16%</option><option>20%</option></select></label>
-</div><div class="kpis" aria-live="polite"><div><span>Holdout accounts</span><strong id="accounts"></strong></div><div><span>Observed event rate</span><strong id="rate"></strong></div><div><span>Review slots</span><strong id="slots"></strong></div><div><span>Modeled exposure</span><strong id="loss"></strong></div></div></section>
-<section class="panel"><div class="section-title"><div><p class="eyebrow">01 / DECISION FRONTIER</p><h2>What extra reviews buy</h2></div><p>Share of observed 90-day events flagged at each capacity. Dashed line marks your selection.</p></div>
-<div id="plot" role="img" aria-label="Line chart comparing review capacity to event recall"></div><div id="legend"></div></section>
-<section class="panel"><div class="section-title"><div><p class="eyebrow">02 / SAME REVIEW BUDGET</p><h2>Compare the three queues</h2></div><p>Higher detection and higher modeled exposure coverage are different objectives.</p></div>
-<div id="policies" aria-live="polite" class="policy-grid"></div><p class="note" id="interpretation"></p></section>
-<section class="panel footnote"><p class="eyebrow">03 / READ THE EVIDENCE</p><h2>From data to decision</h2>
-<p>As-of features are built in SQL. Python evaluates a logistic benchmark and calibrated boosted trees on a later, untouched period. The full Streamlit dashboard adds product-level vintage, drift, reliability and precision–recall views, plus exportable review queues.</p>
-<p><strong>Limit:</strong> This is a portfolio simulation, not a lending tool. Stress changes model assumptions, not observed outcomes. Modeled loss flagged is not money saved.</p>
-<div class="actions"><a href="https://github.com/rpate2000/risk-lens-credit-analytics/blob/main/risk_memo.md">Read the risk memo</a><a href="https://github.com/rpate2000/risk-lens-credit-analytics#run-locally">Run the full dashboard</a></div></section>
-<footer>RISK LENS · PORTFOLIO RESEARCH / RYDHAM PATEL</footer>
+<header class="top"><a href="./" class="brand" aria-label="Risk Lens home"><span class="monogram">RL</span> Risk Lens</a><a href="https://github.com/rpate2000/risk-lens-credit-analytics">View project on GitHub</a></header>
+<section class="hero"><div><p class="eyebrow">CASE STUDY 03 / CREDIT OPERATIONS</p><h1>Which accounts<br> should we review first?</h1><p class="lede">A servicing team has limited time. Decide how many accounts it can review, then test whether to prioritize the people most likely to fall behind or the balances at greatest risk.</p></div><aside aria-label="Review stack showing current scenario"><div class="stack-head"><p class="eyebrow">LIVE REVIEW STACK</p><button type="button" id="depth" aria-pressed="false" title="Separate the layers in 3D">Explore depth</button></div>
+<div class="scene" id="scene"><div class="stack" id="stack">
+<div class="face"><span>01 · In the test period</span><strong id="layer-total">4,500</strong></div>
+<div class="face"><span>02 · On the review list</span><strong id="layer-slots">360</strong></div>
+<div class="face"><span>03 · Later cases found</span><strong id="layer-found">159</strong></div>
+</div></div><p class="scope-caption">32,400 synthetic accounts across the study · 90-day outcome</p></aside></section>
+<nav class="nav" aria-label="Dashboard sections"><a href="#strategy" aria-current="page">01 Strategy lab</a><a href="#diagnostics">02 Model evidence</a><a href="#method">03 How it works</a></nav>
+<noscript><p class="panel">This interactive dashboard requires JavaScript. The <a href="https://github.com/rpate2000/risk-lens-credit-analytics/blob/main/risk_memo.md">written findings</a> are available without it.</p></noscript>
+
+<div id="strategy">
+<section class="panel controls-panel" aria-labelledby="setup-title">
+<div class="section-head"><div><p class="eyebrow">STEP 1 / SET THE SCENARIO</p><h2 id="setup-title">Build a review policy</h2></div><p>Try a preset, then adjust the review budget or stress level.</p></div>
+<div class="controls">
+<label for="product">Loan product<select id="product"><option>All products</option><option>Personal loan</option><option>Credit card</option><option>Consumer finance</option></select></label>
+<label for="capacity">Monthly review capacity<select id="capacity"><option value="4">4%</option><option value="8" selected>8%</option><option value="12">12%</option><option value="16">16%</option><option value="20">20%</option></select></label>
+<label for="stress">Stress scenario<select id="stress"><option>Base</option><option>Moderate</option><option>Severe</option></select></label>
+</div>
+<div class="mix-section"><div><label for="mix">Reserve slots for highest probability first</label><p class="hint">Fill the remaining slots by highest modeled loss, without listing anyone twice.</p></div><output for="mix" id="split">50% probability</output>
+<input id="mix" type="range" min="0" max="100" step="10" value="50" aria-describedby="mix-hint"><div class="ends" id="mix-hint"><span>0% · Loss only</span><span>100% · Probability only</span></div>
+<div class="preset" aria-label="Policy presets"><button type="button" data-mix="100">Find more cases</button><button type="button" data-mix="50">Balance both</button><button type="button" data-mix="0">Cover larger losses</button><span class="quick" id="quick">159 vs 122 cases found</span></div></div>
+</section>
+
+<section class="answer" aria-labelledby="result-title"><p class="eyebrow">STEP 2 / READ THE RESULT</p><h2 id="result-title">What this policy changes</h2>
+<p class="takeaway" id="takeaway" aria-live="polite"></p>
+<p class="subtle" id="context"></p></section>
+<section class="kpis" aria-label="Outcome summary">
+<article><span>Review slots</span><strong id="slots">–</strong><p>Same budget for both policies</p></article>
+<article><span>Cases found</span><strong id="found">–</strong><p id="foundText">Out of later delinquencies</p></article>
+<article><span>Review precision</span><strong id="precision">–</strong><p>Share of reviews that found a case</p></article>
+<article><span>Modeled exposure covered</span><strong id="coverage">–</strong><p id="coverageText">Not money saved</p></article>
+</section>
+
+<section class="panel" aria-labelledby="trade-title"><div class="section-head"><div><p class="eyebrow">STEP 3 / EXPLORE THE TRADE-OFF</p><h2 id="trade-title">Compare every split</h2></div><p>Each dot uses the same slots. Up finds more future cases; right covers more modeled loss.</p></div>
+<div class="chartbox" id="frontier"></div>
+<div class="chartlegend"><span><i class="s current"></i>Your split</span><span><i class="s feasible"></i>Other splits</span><span><i class="s baseline"></i>Days-past-due baseline</span></div>
+<p class="hint" id="tradeText"></p>
+<details><summary>See exact values for all splits</summary><div class="table-wrap" id="splitTable"></div></details></section>
+<section class="panel" aria-labelledby="overlap-title">
+<div class="section-head"><div><p class="eyebrow">WHERE THE DIFFERENCE COMES FROM</p><h2 id="overlap-title">Who each policy actually found</h2></div><p>Only accounts that later became seriously delinquent are counted here.</p></div>
+<div id="overlap" class="overlap"></div>
+<div class="evidence-top"><h3>Month-by-month evidence</h3><a href="#" id="csv" download="risk-lens-policy-evidence.csv" class="secondary">Download evidence CSV</a></div>
+<div class="table-wrap" id="monthly"></div>
+</section>
+</div>
+
+<div id="diagnostics" hidden>
+<section class="panel"><div class="section-head"><div><p class="eyebrow">MODEL EVIDENCE / 01</p><h2>Did the complex model help?</h2></div><p>Compare performance on months the models did not see during training.</p></div>
+<div class="inline-select"><label for="diag-product">Loan product for this view</label><select id="diag-product"><option>All products</option><option>Personal loan</option><option>Credit card</option><option>Consumer finance</option></select></div>
+<p class="insight" id="modelSummary"></p>
+<div class="table-wrap" id="models"></div>
+<p class="hint">Average precision: higher is better for ranking uncommon events. Brier loss: lower is better for probability accuracy. Days past due ranks accounts but does not estimate probabilities.</p></section>
+<div class="two">
+<section class="panel"><div class="section-head"><div><p class="eyebrow">MODEL EVIDENCE / 02</p><h2>Predicted vs. observed</h2></div></div>
+<p class="hint">Each dot groups accounts with similar predicted risk. The diagonal means predicted and observed rates agree.</p><div class="chartbox" id="calibration"></div><details><summary>See calibration values</summary><div class="table-wrap" id="calibrationTable"></div></details></section>
+<section class="panel"><div class="section-head"><div><p class="eyebrow">MODEL EVIDENCE / 03</p><h2>Portfolio drift</h2></div></div>
+<p class="insight" id="psi"></p><p class="hint">The stability index compares the distribution of predicted risk with training. A larger value indicates more change, not its cause.</p><h3>Observed vs. predicted by month</h3><div id="forecast" class="table-wrap"></div></section>
+</div>
+<section class="panel"><div class="section-head"><div><p class="eyebrow">MODEL EVIDENCE / 04</p><h2>Which loan cohorts deteriorated?</h2></div><p>Darker cells indicate higher observed 90-day delinquency. Cells with fewer than 30 accounts are hidden.</p></div><div class="table-wrap" id="vintages"></div></section>
+</div>
+
+<div id="method" hidden><section class="panel">
+<div class="section-head"><div><p class="eyebrow">METHOD / FROM DATA TO DECISION</p><h2>How the experiment works</h2></div></div>
+<ol class="method-list"><li><strong>Recreate what the team knew.</strong> SQL builds each account snapshot from three observations available on or before that date. Later events are used only to score outcomes.</li><li><strong>Keep the clock honest.</strong> Train on Jan 2023–Dec 2024, calibrate on Apr–May 2025, and evaluate on Aug–Dec 2025. Gaps let the earlier labels mature before the next segment.</li><li><strong>Compare at the same budget.</strong> For each month, round capacity down to whole accounts. Reserve your chosen share of those slots (rounded to the nearest account) for the highest predicted probabilities, then fill the rest by modeled loss without duplicates. Compare against sorting by days past due.</li><li><strong>Change the assumptions, not the outcomes.</strong> Moderate stress multiplies odds by 1.5 and adds six percentage points to assumed loss severity. Severe uses 2.1 and twelve points. Those assumptions affect exposure and may change the queue, but the historical synthetic outcomes are fixed.</li></ol>
+<div class="glossary"><dl><dt>Serious delinquency</dt><dd>The simulated event the dashboard predicts in the following 90 days.</dd><dt>Cases found (recall)</dt><dd>How many eventual cases were on the review list.</dd><dt>Review precision</dt><dd>Of the accounts reviewed, the share that later became cases.</dd><dt>Modeled loss exposure</dt><dd>Probability × current balance × assumed loss severity. Exposure on a list is not a saving or a recovery.</dd></dl></div>
+<p class="insight"><strong>Not a lending tool.</strong> All data are synthetic. The tested splits are retrospective comparisons, not proven optimal policies; the experiment does not estimate the effect of outreach.</p>
+<div class="preset"><a class="secondary" href="https://github.com/rpate2000/risk-lens-credit-analytics/blob/main/risk_memo.md">Read the decision memo</a><a class="secondary" href="https://github.com/rpate2000/risk-lens-credit-analytics#run-locally">Run the full Streamlit dashboard</a></div>
+</section></div>
+<footer><span>RISK LENS / RYDHAM PATEL</span><span>SYNTHETIC DATA · AUG–DEC 2025 HOLDOUT</span></footer>
 </main></body></html>
