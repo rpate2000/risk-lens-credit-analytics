@@ -5,7 +5,7 @@
   const pct = x => (100*x).toFixed(1)+'%';
   const money = x => x>=1e7 ? '₹'+(x/1e7).toFixed(2)+' Cr' : '₹'+(x/1e5).toFixed(2)+' L';
   const escape = str => String(str).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
-  const C={baseline:'#9d571e',current:'#304a9e',other:'#8292bb',grid:'#dbe2f4'};
+  const C={baseline:'#9d571e',current:'#95395b',other:'#b68798',grid:'#f2dde5'};
   const table = (cols,rows,caption='',attrs=()=>'',css='') => '<table class="'+css+'">'+
      (caption?'<caption>'+escape(caption)+'</caption>':'')+'<thead><tr>'+
      cols.map(c=>'<th scope="col">'+escape(c)+'</th>').join('')+'</tr></thead><tbody>'+
@@ -24,7 +24,7 @@
       axes+='<text x="'+xp+'" y="'+(height-b+23)+'" text-anchor="middle">'+Math.round(i*maxX*25)+'%</text>';
     }
     const title='<text x="'+l+'" y="16">'+escape(yLabel)+'</text><text x="'+((l+width-r)/2)+'" y="'+(height-13)+'" text-anchor="middle">'+escape(xLabel)+'</text>';
-    return '<svg role="'+(interactive?'group':'img')+'" aria-label="'+escape(aria)+'" viewBox="0 0 '+width+' '+height+'" style="font:14px system-ui;fill:#465674">'+axes+title+inside(x,y)+'</svg>';
+    return '<svg role="'+(interactive?'group':'img')+'" aria-label="'+escape(aria)+'" viewBox="0 0 '+width+' '+height+'" style="font:14px system-ui;fill:#704a58">'+axes+title+inside(x,y)+'</svg>';
   }
   const bound=x=>Math.min(1,Math.max(.2,Math.ceil(x/.2)*.2));
   function waterfall(p){
@@ -98,7 +98,7 @@
       maxY:bound(Math.max(p.baseline,...cases.map(o=>o.found))/p.events),
       aria:'Selected '+mix+' percent probability split found '+pct(p.found/p.events)+' of later cases and covered '+pct(p.loss/s.loss)+' of modeled loss. Select a policy point to change the mix; exact values are below.',
       inside(x,y){
-        const open=cases.filter(o=>o.efficient).sort((a,b)=>a.loss-b.loss), line='<polyline fill="none" stroke="#8fa6da" stroke-width="2" points="'+open.map(o=>x(o.loss/s.loss)+','+y(o.found/p.events)).join(' ')+'"/>';
+        const open=cases.filter(o=>o.efficient).sort((a,b)=>a.loss-b.loss), line='<polyline fill="none" stroke="#d495ac" stroke-width="2" points="'+open.map(o=>x(o.loss/s.loss)+','+y(o.found/p.events)).join(' ')+'"/>';
         const dots=cases.filter(o=>o.mix!==mix).concat(p).map(o=>{
           const active=o.mix===mix;
           const label=o.mix+'% probability: '+pct(o.found/p.events)+' cases found; '+pct(o.loss/s.loss)+' exposure covered';
@@ -138,7 +138,7 @@
     const limit=bound(Math.max(...d.bins.flatMap(b=>[b.pred,b.observed])));
     $('calibration').innerHTML=drawAxes({width:530,height:300,xLabel:'Predicted event rate',yLabel:'Observed event rate',
       maxX:limit,maxY:limit,aria:'Calibration comparison for the selected product; values are available in the table below.',
-      inside(x,y){return '<line x1="'+x(0)+'" x2="'+x(limit)+'" y1="'+y(0)+'" y2="'+y(limit)+'" stroke="#8997bb" stroke-dasharray="4 4"/>'+
+      inside(x,y){return '<line x1="'+x(0)+'" x2="'+x(limit)+'" y1="'+y(0)+'" y2="'+y(limit)+'" stroke="#b78d9c" stroke-dasharray="4 4"/>'+
         d.bins.map(b=>'<circle cx="'+x(b.pred)+'" cy="'+y(b.observed)+'" r="5" fill="'+C.current+'"><title>'+pct(b.pred)+' predicted, '+pct(b.observed)+' observed; '+b.n+' accounts</title></circle>').join('');}});
     $('calibrationTable').innerHTML=table(['Group','Predicted','Observed','Accounts'],
       d.bins.map((b,i)=>[String(i+1),pct(b.pred),pct(b.observed),fmt(b.n)]));
